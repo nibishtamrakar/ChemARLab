@@ -1,0 +1,104 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[pagenumbers]{cvpr}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[breaklinks,hidelinks]{hyperref}
+
+% Add the submission name, Net ID, and email to the author block.
+\title{ChemARLab: Tabletop Acid--Base Titration in Mobile Augmented Reality}
+\author{Virtual and Augmented Reality Final Project}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+ChemARLab is an Android augmented reality application for practicing strong-acid--strong-base titration on a tabletop. The user anchors a virtual lab tray, selects a measured sodium hydroxide dose, and pours it into a beaker using touch controls or a camera-tracked hand gesture. A numerical pH readout, an approximate liquid-color cue, and a live titration graph show how each addition changes the mixture. The simulated titration reaches equivalence at 25.0\,mL of added base and pH 7.00. Automated model checks cover the equivalence point, overshoot, volume limits, and dose handling when a pour is interrupted.
+\end{abstract}
+
+\section{Introduction}
+Titration connects a physical action, adding a measured volume of reagent, to a change in solution chemistry. Near equivalence, a small addition can produce a large pH change. ChemARLab lets users repeat that part of the experiment and compare the effect of coarse and fine additions while viewing the equipment at tabletop scale.
+
+Dom\'inguez Alfaro et al.\ developed a mobile AR titration lab with guidance and graph feedback \cite{alfaro2022}. ChemARLab focuses on a single repeatable experiment and offers two ways to dispense the same measured dose: a screen button and a hand-controlled bottle tilt. Both inputs feed a shared chemistry model so the result depends on the selected volume.
+
+\section{Implementation}
+\paragraph{Tabletop placement.}
+The Unity app uses AR Foundation and ARCore for Android. A raycast through the center of the camera view looks for a tracked, upward-facing horizontal surface suitable for placement. On confirmation, an AR anchor holds the $40 \times 28$\,cm tray and its virtual equipment in a common coordinate frame. When anchor tracking is interrupted, the app hides the tray and disables experiment controls. The tray returns when tracking recovers. Repositioning starts a new run.
+
+\paragraph{Touch and hand input.}
+Touch input selects and moves equipment on the tray. The hand interaction uses the MediaPipe Hand Landmarker on phone camera frames \cite{zhang2020}. A thumb--index pinch selects nearby equipment projected into the camera view. When the NaOH bottle is selected and a dose is pending, bringing it near the beaker and tilting it can trigger the same pour action as the on-screen button. The gesture threshold is $45^\circ$. The explicit dose controls let users choose the volume independently of how long they hold or tilt the bottle.
+
+\paragraph{Dose and pour state.}
+The user adds 1.0 or 0.1\,mL at a time to a pending dose. Clearing the selection changes only the pending dose. The pour animates the bottle and commits the dose only on successful completion. If tracking interrupts the animation, the mixture retains its previous state and the pending dose remains available for retry. During a pour, controls block repeated confirmation and dose changes. Successful additions update the displayed volume, liquid level, pH, and graph.
+
+\paragraph{Chemistry model.}
+The beaker starts with 25.0\,mL of 0.100\,M HCl. The titrant is 0.100\,M NaOH. The model assumes complete dissociation, additive volumes, and $25\,^\circ\mathrm{C}$. For added base volume $V_b$ in mL, the signed excess concentration $c$ is
+\begin{equation}
+c = 0.100 \frac{25.0 - V_b}{25.0 + V_b}\ \mathrm{mol\,L^{-1}}.
+\end{equation}
+Charge balance gives $[\mathrm{H}^+]-[\mathrm{OH}^-]=c$. With $K_w=10^{-14}$ in concentration units, the dominant ion concentration is $(|c|+\sqrt{c^2+4K_w})/2$. The model computes pH from that ion, using pOH on the basic side. Volume is stored in integer tenths of a milliliter, so repeated fine increments can reach the exact equivalence volume. The simulated beaker holds up to 100\,mL total.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[height=8.5cm,width=\columnwidth,keepaspectratio]{images/workingprototype.png}
+  \caption{The working Android prototype at equivalence. The anchored tray holds the beaker and NaOH bottle, the graph overlays recorded pours on the theoretical curve, and the readout shows pH 7.00 after 25.0\,mL of NaOH. A further 0.1\,mL is selected for the next pour.}
+  \label{fig:prototype}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}
+  \begin{axis}[
+    width=\columnwidth, height=5.0cm,
+    xmin=0,xmax=75,ymin=0,ymax=14,
+    xtick={0,12.5,25,37.5,50,75},ytick={0,2,4,7,10,12,14},
+    xlabel={NaOH added (mL)},ylabel={pH},
+    tick label style={font=\footnotesize},
+    label style={font=\small},
+    grid=major, major grid style={gray!23},
+    axis line style={gray!75},
+  ]
+    \addplot[gray, dashed, forget plot] coordinates {(25,0) (25,14)};
+    \addplot[blue!65!black, very thick, no marks] coordinates {(0,1.0000) (2,1.0696) (5,1.1761) (8,1.2881) (12.5,1.4771) (15,1.6021) (18,1.7884) (20,1.9542) (21,2.0607) (22,2.1950) (23,2.3802) (24,2.6902) (24.5,2.9956) (24.8,3.3962) (24.9,3.6981) (24.99,4.6989) (25,7.0000) (25.01,9.3010) (25.1,10.3002) (25.2,10.6003) (25.5,10.9957) (26,11.2924) (27,11.5850) (28,11.7528) (29,11.8697) (30,11.9586) (32,12.0892) (35,12.2218) (37.5,12.3010) (40,12.3632) (45,12.4559) (50,12.5229) (60,12.6146) (75,12.6990)};
+    \addplot[only marks, mark=*, mark size=2pt, orange!75!black]
+      coordinates {(0,1) (12.5,1.4771) (25,7) (37.5,12.3010)};
+  \end{axis}
+  \end{tikzpicture}
+  \caption{Theoretical titration curve from the app's chemistry model. The marked values are checked by the automated tests. The dashed line marks equivalence at 25.0\,mL.}
+  \label{fig:curve}
+\end{figure}
+
+\section{Results and Demonstration}
+A demonstration starts by placing the tray on a table and selecting the NaOH bottle. With the graph visible, the user can add 12.5\,mL, then 12.4\,mL, and finish with a 0.1\,mL dose. The screen shows the current pH, cumulative base volume, total solution volume, and acid/base state. The graph overlays the committed additions on the theoretical curve, making the steep change near equivalence visible (Fig.~\ref{fig:curve}). At 25.0\,mL of added base, the app reports success, as shown in the prototype capture in Fig.~\ref{fig:prototype}. One more 0.1\,mL dose moves the mixture into excess base and displays that equivalence has been passed. Reset restores the starting mixture so the same sequence can be repeated with the other input method.
+
+\begin{table}[t]
+  \centering
+  \caption{Representative values from the simulated titration.}
+  \label{tab:ph}
+  \begin{tabular}{@{}r r l@{}}
+    \toprule
+    NaOH added (mL) & pH & State \\
+    \midrule
+    0.0  & 1.00  & Initial acid \\
+    12.5 & 1.48  & Acid in excess \\
+    25.0 & 7.00  & Equivalence \\
+    37.5 & 12.30 & Base in excess \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The recorded Unity Android build succeeded with zero errors and four warnings. The existing automated test executable passed all 21 named checks. These checks cover the pH values in Table~\ref{tab:ph}, 250 successive 0.1\,mL additions reaching exact equivalence, monotonic pH across the allowed volume range, rejection of excess volume, and restoration of the initial state. The dose checks also exercised cancellation and retry, and confirmed that a duplicate completion cannot add the same dose twice.
+
+\section{Discussion}
+Selecting a numeric dose before pouring keeps the chemistry reproducible across touch and gesture input. The tilt gesture controls when the pour starts, while the pH and graph respond to the measured dose. Showing both the current value and its location on the curve helps connect a single addition to the overall reaction. The numerical readout conveys changes that the approximate liquid-color cue cannot resolve on its own.
+
+The model covers one acid--base pair at fixed concentrations and temperature. It does not simulate indicator-specific transitions or uncertainty in reading physical glassware. The automated checks exercise the chemistry and dose state. Device-level gesture reliability, anchor recovery across different surfaces and lighting conditions, and learning outcomes remain open evaluation questions.
+
+{\small
+\bibliographystyle{ieee}
+\bibliography{references}
+}
+\end{document}
+

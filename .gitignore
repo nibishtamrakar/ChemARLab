@@ -1,0 +1,38 @@
+# Unity caches and machine-local settings
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/.utmp/
+
+# Build outputs and Android signing keys
+/[Bb]uild/
+/[Bb]uilds/
+/*_BackUpThisFolder_ButDontShipItWithYourGame/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Unity-generated IDE files at the project root
+/.vs/
+/*.csproj
+/*.sln
+/*.slnx
+/UpgradeLog*.htm
+
+# Standalone .NET test outputs
+/Tests/**/bin/
+/Tests/**/obj/
+
+# Report export and LaTeX build outputs
+/Virtual_and_Augmented_Reality__Final_Report.zip
+/Virtual_and_Augmented_Reality__Final_Report/*.aux
+/Virtual_and_Augmented_Reality__Final_Report/*.bbl
+/Virtual_and_Augmented_Reality__Final_Report/*.blg
+/Virtual_and_Augmented_Reality__Final_Report/*.fls
+/Virtual_and_Augmented_Reality__Final_Report/*.fdb_latexmk
+/Virtual_and_Augmented_Reality__Final_Report/*.log
+/Virtual_and_Augmented_Reality__Final_Report/*.out
+/Virtual_and_Augmented_Reality__Final_Report/*.synctex.gz
